@@ -1,0 +1,1 @@
+# tp-link-rtl8192eu-driver-for-nobara-and-bazzite
