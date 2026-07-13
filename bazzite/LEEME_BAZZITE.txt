@@ -1,0 +1,60 @@
+DRIVER WIFI TP-LINK (RTL8192EU) EN BAZZITE / KINOITE
+======================================================
+
+Bazzite es un sistema INMUTABLE (basado en OSTree). Esto es diferente a
+Nobara/Fedora normal: /usr es de solo lectura, así que NO usamos DKMS
+"clásico" ni dnf. En vez de eso, este método:
+
+  - Compila el módulo directo contra tu kernel exacto.
+  - Lo guarda en /etc/modules-extra (esa carpeta SÍ persiste entre updates).
+  - Lo carga con un servicio de systemd en cada arranque.
+
+LIMITACIÓN IMPORTANTE:
+Cuando actualices el sistema (ujust update) y cambie la versión del kernel,
+el módulo compilado deja de funcionar (es normal, los módulos son
+específicos de cada versión exacta de kernel). La solución es volver a
+correr este mismo script UNA VEZ después de cada actualización grande de
+kernel. No hace falta repetir todo el proceso, solo el script.
+
+PASOS:
+
+1. Instala las herramientas de compilación (SOLO la primera vez, esto sí
+   persiste entre actualizaciones porque se "capa" en la imagen del
+   sistema):
+
+     sudo rpm-ostree install gcc make kernel-devel kernel-devel-matched kernel-headers
+
+2. Reinicia (obligatorio para que los paquetes "layered" apliquen):
+
+     sudo systemctl reboot
+
+3. Después de reiniciar, copia esta carpeta "rtl8192eu-linux" del USB a tu
+   home:
+
+     cp -r /run/media/*/TU_USB/rtl8192eu-linux ~/
+     cd ~/rtl8192eu-linux
+
+4. Dale permisos de ejecución por si se perdieron al copiar:
+
+     chmod +x build_and_install_bazzite.sh
+
+5. Corre el instalador:
+
+     sudo ./build_and_install_bazzite.sh
+
+6. Si todo salió bien, el script ya deja el wifi funcionando sin necesidad
+   de reiniciar. Verifica con:
+
+     lsmod | grep 8192eu
+     nmcli device wifi list
+
+7. Si algo falla en la compilación, pásame el error completo que muestra
+   en pantalla (o el archivo de log si lo indica).
+
+CADA VEZ QUE ACTUALICES EL SISTEMA Y EL WIFI DEJE DE FUNCIONAR:
+
+     cd ~/rtl8192eu-linux
+     sudo ./build_and_install_bazzite.sh
+
+Eso es todo, no hace falta repetir los pasos 1 y 2 (las herramientas de
+compilación ya quedaron instaladas de forma permanente).

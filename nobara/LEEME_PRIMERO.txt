@@ -1,0 +1,45 @@
+INSTALACIÓN DEL DRIVER WIFI TP-LINK (RTL8192EU) EN NOBARA 43
+================================================================
+
+Este paquete ya trae todo lo necesario. NO requiere internet en la Nobara.
+
+PASOS:
+
+1. Copia toda esta carpeta "rtl8192eu-linux" al USB (o extrae el .tar.gz
+   directo en el USB).
+
+2. En la PC con Nobara, copia la carpeta a tu home, por ejemplo:
+      cp -r /run/media/*/TU_USB/rtl8192eu-linux ~/
+      cd ~/rtl8192eu-linux
+
+3. Dale permisos de ejecución al instalador (por si se perdieron al copiar):
+      chmod +x install_offline.sh
+
+4. Ejecuta el instalador con permisos de administrador:
+      sudo ./install_offline.sh
+
+5. Lee el mensaje final. Si tu Nobara tiene Secure Boot activado, el script
+   te avisará y te dirá qué hacer (inscribir una clave MOK al reiniciar).
+
+6. Reinicia:
+      sudo reboot
+
+7. Conecta/activa la antena TP-Link y verifica:
+      lsmod | grep 8192eu        -> debe aparecer el módulo cargado
+      nmcli device wifi list     -> deberías ver redes wifi disponibles
+
+SI ALGO FALLA:
+- Revisa el log de dkms:  sudo dkms status
+- Log de compilación:     /var/lib/dkms/rtl8192eu/1.0/build/make.log
+- Copia el error y lo revisamos.
+
+QUÉ HACE EL SCRIPT (por si quieres saber):
+- Compila el driver "rtl8192eu" (chip real de tu antena TP-Link 2357:0126)
+  usando dkms, gcc y make que YA tienes instalados en tu sistema.
+- Registra el módulo en DKMS para que se recompile solo si actualizas el
+  kernel en el futuro.
+- Bloquea el driver nativo "rtl8xxxu" que viene con el kernel, porque hace
+  conflicto y da mal rendimiento con este chip específico.
+- Configura el módulo nuevo para que cargue automáticamente al iniciar.
+- Regenera el initramfs con dracut para que el bloqueo aplique desde el
+  arranque mismo del sistema.
