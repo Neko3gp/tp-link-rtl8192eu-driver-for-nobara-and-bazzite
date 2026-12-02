@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Reiniciar WiFi TP-Link
+Comment=Recarga o recompila el driver RTL8192EU con un clic
+Icon=network-wireless
+Terminal=false
+Exec=konsole --hold -e bash -c 'pkexec /bin/bash "$HOME/rtl8192eu-linux/reload-wifi-driver.sh"'
+Categories=System;Network;

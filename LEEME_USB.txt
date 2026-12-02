@@ -1,0 +1,40 @@
+PAQUETE PARA USB (SIN INTERNET) - DRIVER TP-LINK RTL8192EU EN BAZZITE
+=====================================================================
+
+Esta carpeta ya trae el driver ACTUAL (commit 0aed9ec, 7 nov 2026, con
+soporte para kernels 7.x) y los scripts de instalación. No hace falta
+descargar nada en Bazzite.
+
+PASOS EN BAZZITE
+
+1. Aparta la carpeta vieja (no la borres todavía):
+
+     cd ~
+     mv rtl8192eu-linux rtl8192eu-linux.vieja
+
+2. Copia el zip del USB a tu home y descomprímelo:
+
+     cp "/run/media/fettuccini/TU_USB/rtl8192eu-linux-actualizado.zip" ~/
+     cd ~
+     unzip rtl8192eu-linux-actualizado.zip
+     cd rtl8192eu-linux
+
+3. Verifica que sea la versión nueva. Debe imprimir 7:
+
+     grep -c "KERNEL_VERSION(7, 3, 0)" os_dep/linux/ioctl_cfg80211.c
+
+4. Compila e instala, guardando el resultado en un log:
+
+     chmod +x *.sh
+     sudo ./build_and_install_bazzite.sh 2>&1 | tee ~/build2.log
+
+5. Verifica:
+
+     lsmod | grep 8192eu
+     nmcli device wifi list
+
+SI FALLA: manda el resultado de
+     grep -n "error:" ~/build2.log | head -20
+
+Cuando funcione puedes borrar ~/rtl8192eu-linux.vieja.
+Para el ícono de un clic mira LEEME_LANZADOR.txt.

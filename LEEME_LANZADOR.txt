@@ -1,0 +1,50 @@
+LANZADOR DE UN CLIC PARA REINICIAR EL DRIVER WIFI (BAZZITE/KDE)
+==================================================================
+
+Esto crea un ícono que puedes poner en tu escritorio o buscar en el menú
+de aplicaciones. Al hacer clic:
+  - Te pide la contraseña con el diálogo gráfico normal de KDE (no
+    terminal escribiendo sudo).
+  - Si el módulo ya está compilado para tu kernel actual, hace una
+    recarga rápida (unos segundos).
+  - Si el kernel cambió (por una actualización), recompila automático
+    (1-3 minutos) y luego lo carga.
+  - Te muestra el resultado en una ventana antes de cerrarse.
+
+INSTALACIÓN (una sola vez):
+
+1. Asegúrate de que la carpeta del driver esté en tu home, en esta ruta
+   exacta (si la tienes en otro lado, muévela o crea un enlace simbólico):
+
+     ~/rtl8192eu-linux
+
+2. Copia el script de recarga dentro de esa carpeta (si vienes del repo
+   completo, ya debería estar ahí):
+
+     cp reload-wifi-driver.sh ~/rtl8192eu-linux/
+     chmod +x ~/rtl8192eu-linux/reload-wifi-driver.sh
+
+3. Copia el acceso directo a tu escritorio Y a la carpeta de aplicaciones
+   del menú de KDE:
+
+     cp reiniciar-wifi.desktop ~/Desktop/
+     chmod +x ~/Desktop/reiniciar-wifi.desktop
+
+     mkdir -p ~/.local/share/applications
+     cp reiniciar-wifi.desktop ~/.local/share/applications/
+
+4. En el escritorio, es posible que KDE te pregunte "¿Confiar en este
+   ejecutable?" la primera vez que le des doble clic - dale click derecho
+   sobre el ícono y elige "Permitir ejecutar" o similar (KDE Plasma marca
+   los .desktop nuevos como no confiables por seguridad, es normal, solo
+   se pide una vez).
+
+USO:
+
+   Doble clic en el ícono "Reiniciar WiFi TP-Link" -> ingresa tu
+   contraseña en el diálogo -> espera a que termine -> lee el resultado
+   -> presiona cualquier tecla para cerrar la ventana.
+
+NOTA: si tu carpeta rtl8192eu-linux vive en otra ruta distinta a
+~/rtl8192eu-linux, edita la línea "Exec=" dentro de reiniciar-wifi.desktop
+y ajusta la ruta.
