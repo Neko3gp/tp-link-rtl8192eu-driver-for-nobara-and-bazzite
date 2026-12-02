@@ -1,0 +1,76 @@
+DRIVER WIFI TP-LINK (RTL8192EU) EN BAZZITE / KINOITE
+======================================================
+
+Bazzite es un sistema INMUTABLE (basado en OSTree): /usr es de solo lectura,
+así que no se usa DKMS clásico. Este método:
+
+  - Compila el módulo directo contra tu kernel exacto.
+  - Lo guarda en /etc/modules-extra (esa carpeta SÍ persiste entre updates).
+  - Lo carga con un servicio de systemd en cada arranque.
+  - Bloquea el driver nativo rtl8xxxu, que choca con este chip.
+
+El parche del Makefile NO se necesita en Bazzite (solo en DKMS/Nobara).
+
+LIMITACIÓN IMPORTANTE
+Cuando una actualización (ujust update) cambie el kernel, el módulo
+compilado deja de funcionar y hay que recompilar. Si además la compilación
+falla con errores "incompatible-pointer-types", tu copia del driver es vieja
+para ese kernel: vuelve a clonar el upstream (paso 3).
+
+PASOS
+
+1. Herramientas de compilación. Bazzite normalmente ya las trae. Prueba:
+
+     sudo rpm-ostree install gcc make kernel-devel kernel-devel-matched kernel-headers
+
+   Si responde "No packages in transaction", ya las tienes y no hay que
+   reiniciar. Si instaló algo, reinicia antes de seguir:
+
+     sudo systemctl reboot
+
+2. Comprueba que existen los headers de tu kernel actual:
+
+     ls /lib/modules/$(uname -r)/build
+
+3. Descarga el driver ACTUAL y copia los scripts de esta guía dentro
+   (necesitas internet, o haz este paso en otra PC y pasa la carpeta por USB):
+
+     cd ~
+     git clone https://github.com/clnhub/rtl8192eu-linux.git
+     cp /RUTA/A/ESTA/GUIA/bazzite/*.sh ~/rtl8192eu-linux/
+     cd ~/rtl8192eu-linux
+     chmod +x *.sh
+
+4. Compila e instala:
+
+     sudo ./build_and_install_bazzite.sh
+
+5. Verifica:
+
+     lsmod | grep 8192eu
+     nmcli device wifi list
+
+DESPUÉS DE CADA ACTUALIZACIÓN QUE CAMBIE EL KERNEL
+
+   Compara "uname -r" con el que tenías. Si cambió y el wifi falla:
+
+     cd ~/rtl8192eu-linux
+     sudo ./build_and_install_bazzite.sh
+
+   Si la compilación falla con errores de tipos de puntero, actualiza el
+   código del driver y reintenta:
+
+     cd ~
+     mv rtl8192eu-linux rtl8192eu-linux.old
+     git clone https://github.com/clnhub/rtl8192eu-linux.git
+     cp rtl8192eu-linux.old/*.sh rtl8192eu-linux/
+     cd rtl8192eu-linux
+     sudo ./build_and_install_bazzite.sh
+
+LANZADOR DE UN CLIC
+   Mira LEEME_LANZADOR.txt para un ícono de KDE que hace la recarga o la
+   recompilación sin escribir comandos.
+
+SI ALGO FALLA
+   - Copia el error completo de la compilación (o las líneas con "error:").
+   - Si el router usa WPA2/WPA3 mixto y no conecta, cámbialo a WPA2-PSK (AES).

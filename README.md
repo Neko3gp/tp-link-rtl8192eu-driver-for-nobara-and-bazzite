@@ -1,101 +1,101 @@
-# TP-Link RTL8192EU (USB ID 2357:0126) en Nobara y Bazzite/Kinoite
+## rtl8192eu-linux
+Realtek rtl8192eu official Linux driver v5.11.2.3
 
-Guía y scripts para hacer funcionar el adaptador WiFi USB **TP-Link 802.11n**
-(chip **Realtek RTL8192EU**, USB ID `2357:0126`) en distros basadas en Fedora,
-específicamente probado en:
+This driver is based on the (latest) official and manufacturer supported Realtek v5.11.2.3 driver with fixes and improvements to support the latest kernels (>=5, up to 7.4).
 
-- **Nobara Linux 43** (Fedora tradicional, con `dnf`/`rpm`)
-- **Bazzite / Kinoite 44** (Fedora Atomic/OSTree, sistema **inmutable**)
+### Before installing
 
-## El problema
+If you're using a different architecture than x86, please set (MakeFile) ```CONFIG_PLATFORM_I386_PC = n``` and also set your architecture (for example ```CONFIG_PLATFORM_ARM_RPI = y``` for 32-bit ARM, or ```CONFIG_PLATFORM_ARM_AARCH64 = y``` for 64-bit ARM).
 
-El kernel moderno de Linux trae un driver nativo para este chip (`rtl8xxxu`),
-pero con el RTL8192EU específicamente **funciona mal**: desconexiones
-intermitentes, o el LED del adaptador ni siquiera enciende de forma estable.
-La solución confiable es usar el driver dedicado del proyecto
-[clnhub/rtl8192eu-linux](https://github.com/clnhub/rtl8192eu-linux) en vez
-del genérico del kernel.
+Monitor mode can be enabled by setting ```CONFIG_WIFI_MONITOR = y```.
 
-## Identifica tu adaptador
+Also, make sure you have headers, build, dkms and git packages installed. 
 
-```bash
-lsusb
+##### Debian, Ubuntu, Mint:
+
+```sudo apt install linux-headers-generic build-essential dkms git```
+
+##### Fedora:
+
+```sudo dnf groupinstall "C Development Tools and Libraries"  & sudo dnf install dkms git```
+
+##### RHEL, CentOS:
+
+```sudo yum groupinstall "Development Tools" && sudo yum install dkms git```
+
+##### Arch Linux, Manjaro:
+
+```sudo pacman -S base-devel dkms git```
+
+##### openSUSE:
+
+```sudo zypper install -t pattern devel_C_C++ && sudo zypper install dkms git```
+
+##### Raspberry Pi:
+
+```sudo apt-get install git raspberrypi-kernel-headers build-essential dkms git```
+
+Also set `CONFIG_PLATFORM_I386_PC = n` and `CONFIG_PLATFORM_ARM_RPI = y` in the `Makefile`.
+
+### Automated (re)install 
+
+Run from driver directory:
+```
+./install_wifi.sh
 ```
 
-Busca una línea con `ID 2357:0126` (fabricante TP-Link). Si tu ID es
-distinto, este driver probablemente no aplica — busca el chip real de tu
-adaptador antes de continuar.
+### Automated uninstall/reset
 
-## El problema con el Makefile original (ambos sistemas)
-
-El Makefile del driver original arma las rutas de `#include` usando la
-variable de kbuild `$(src)`, que en kernels recientes no siempre se resuelve
-correctamente al compilar como módulo externo (fuera del árbol del kernel),
-resultando en errores como:
-
+Run from driver directory:
 ```
-core/rtw_security.c:17:10: error fatal: drv_types.h: No existe el fichero o el directorio
+./uninstall_wifi.sh
 ```
 
-El parche en [`makefile-includepath-fix.patch`](./makefile-includepath-fix.patch)
-agrega rutas absolutas de respaldo para que el compilador siempre encuentre
-los headers, sin importar cómo se resuelva `$(src)`.
+### Manual install
 
-## Instalación
+Remove available drivers with (skip if `sudo lshw -C network` and `dkms status` do not show any wifi drivers):
 
-### Opción A — Nobara / Fedora / cualquier distro tradicional con DKMS
-
-Ver [`nobara/LEEME_PRIMERO.txt`](./nobara/LEEME_PRIMERO.txt).
-
-```bash
-git clone https://github.com/clnhub/rtl8192eu-linux.git
-cd rtl8192eu-linux
-patch -p1 < ../makefile-includepath-fix.patch
-cp ../nobara/install_offline.sh .
-sudo ./install_offline.sh
+```
+sudo rmmod 8192eu
+sudo rmmod rtl8xxxu
+sudo dkms remove -m rtl8192eu -v 1.0
 ```
 
-Este método usa **DKMS**, así que el módulo se recompila solo si actualizas
-el kernel.
+Blacklist default driver (rtl8xxxu on Ubuntu):
 
-### Opción B — Bazzite / Kinoite / cualquier distro atómica (OSTree/rpm-ostree)
-
-Ver [`bazzite/LEEME_BAZZITE.txt`](./bazzite/LEEME_BAZZITE.txt).
-
-En sistemas inmutables `/usr` es de solo lectura, así que DKMS clásico no
-funciona de forma persistente. Este método:
-
-- Compila el módulo directo contra el kernel exacto en uso.
-- Lo guarda en `/etc/modules-extra/` (escribible y persistente en OSTree).
-- Lo carga con un servicio de `systemd` en cada arranque.
-- Bloquea `rtl8xxxu` para que no compita con el driver nuevo.
-
-```bash
-sudo rpm-ostree install gcc make kernel-devel kernel-devel-matched kernel-headers
-sudo systemctl reboot
-# --- después de reiniciar ---
-git clone https://github.com/clnhub/rtl8192eu-linux.git
-cd rtl8192eu-linux
-patch -p1 < ../makefile-includepath-fix.patch
-cp ../bazzite/build_and_install_bazzite.sh .
-sudo ./build_and_install_bazzite.sh
+```
+echo "blacklist rtl8xxxu" >> ./blacklist-rtl8xxxu.conf
+sudo mv ./blacklist-rtl8xxxu.conf /etc/modprobe.d/
 ```
 
-**Limitación conocida:** al actualizar el sistema y cambiar de versión de
-kernel, hay que volver a correr `build_and_install_bazzite.sh` una vez (el
-módulo es específico de cada versión exacta de kernel, y en un sistema
-atómico no hay forma limpia de automatizar esto sin empaquetar un akmod
-completo dentro de una imagen personalizada).
+Run add and install commands from driver directory:
 
-## Créditos
+```
+sudo cp -ar . /usr/src/rtl8192eu-1.0
+sudo dkms add -m rtl8192eu -v 1.0
+sudo dkms install -m rtl8192eu -v 1.0
+```
 
-- Driver base: [clnhub/rtl8192eu-linux](https://github.com/clnhub/rtl8192eu-linux)
-  (a su vez basado en el driver vendor de Realtek/TP-Link).
-- Parche de includes y scripts de instalación (Nobara/DKMS y
-  Bazzite/systemd): esta guía.
+Load driver (or reboot):
+```
+sudo modprobe 8192eu
+```
 
-## Licencia
+### After installing (secure boot)
 
-Los scripts de este repositorio se publican bajo licencia MIT (ver
-[`LICENSE`](./LICENSE)). El driver `rtl8192eu-linux` mantiene su propia
-licencia (GPLv2), disponible en su repositorio original.
+If secure boot (deployed mode) is enabled, you must enroll the public key mentioned during the install process once. This may require installing additional packages like mokutil keyutils and openssl. You can temporarily switch to audit mode (bios) and use the driver normally.
+
+To enroll use:
+```
+sudo mokutil --import [public_key]
+```
+After reboot, you can enroll the key.
+
+### Troubleshooting
+
+If you open an issue because the driver is not working, please post:
+
+1. kernel version & distribution name/version
+2. output of `make.log` file if it does not compile
+3. output of `lsusb`  and `lsmod | grep 8192eu` commands if it does compile but does not work
+4. (limited) output of `sudo dmesg | grep -i 8192eu` command
